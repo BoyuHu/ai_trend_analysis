@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI体验课客户趋势分析 · 2026年3-5月</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, 'PingFang SC', '微软雅黑', sans-serif; background: #f4f6fa; color: #1a1a2e; }
+  
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: white; padding: 40px 48px 32px;
+  }
+  .header h1 { font-size: 26px; font-weight: 700; letter-spacing: 0.5px; }
+  .header p { margin-top: 8px; font-size: 14px; opacity: 0.7; }
+  .header-meta { display: flex; gap: 24px; margin-top: 20px; }
+  .meta-item { background: rgba(255,255,255,0.1); border-radius: 8px; padding: 10px 18px; }
+  .meta-num { font-size: 28px; font-weight: 700; color: #e94560; }
+  .meta-label { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+  .meta-divider { width: 1px; height: 40px; background: rgba(255,255,255,0.15); align-self: center; }
+
+
+  .notice {
+    background: #fffbe6; border-left: 4px solid #f0a500;
+    padding: 12px 20px; margin: 20px 48px 0;
+    border-radius: 0 6px 6px 0; font-size: 13px; color: #7a5a00;
+  }
+
+  .section {
+    margin: 28px 48px;
+    background: white; border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 20px 28px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .section-title { font-size: 16px; font-weight: 700; }
+  .section-sub { font-size: 12px; color: #999; margin-left: 4px; }
+  .section-body { padding: 24px 28px; }
+
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .chart-wrap { position: relative; }
+  .chart-label { font-size: 12px; color: #888; margin-bottom: 10px; }
+  canvas { max-height: 300px; }
+
+  /* 趋势表格 */
+  .trend-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .trend-table th {
+    background: #f7f8fc; padding: 10px 14px;
+    text-align: left; font-weight: 600; color: #555;
+    border-bottom: 2px solid #eee;
+  }
+  .trend-table td { padding: 9px 14px; border-bottom: 1px solid #f3f3f3; }
+  .trend-table tr:last-child td { border-bottom: none; }
+  .trend-table tr:hover td { background: #fafbff; }
+  .bar-cell { display: flex; align-items: center; gap: 8px; }
+  .bar { height: 8px; border-radius: 4px; min-width: 4px; transition: width 0.3s; }
+  .pct { font-size: 12px; color: #888; min-width: 36px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .tag-up { background: #fff1f0; color: #cf1322; }
+  .tag-down { background: #f6ffed; color: #389e0d; }
+  .tag-new { background: #e6f7ff; color: #096dd9; }
+
+  /* 投资分布 */
+  .invest-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .invest-card {
+    background: #f7f8fc; border-radius: 10px; padding: 16px 18px;
+  }
+  .invest-card .period { font-size: 11px; color: #999; margin-bottom: 10px; font-weight: 600; text-transform: uppercase; }
+  .invest-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; font-size: 13px; }
+  .invest-label { color: #444; }
+  .invest-bar-wrap { flex: 1; margin: 0 10px; }
+  .invest-bar { height: 6px; border-radius: 3px; background: #e0e7ff; overflow: hidden; }
+  .invest-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #667eea, #764ba2); }
+  .invest-pct { font-size: 12px; color: #555; font-weight: 600; min-width: 36px; text-align: right; }
+  .invest-note { font-size: 11px; color: #aaa; margin-top: 12px; }
+  .high-invest { color: #e94560; font-weight: 700; }
+
+  /* 关键洞察 */
+  .insight-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .insight-card {
+    border-radius: 10px; padding: 18px 20px;
+    border-left: 4px solid;
+  }
+  .insight-card.red { border-color: #e94560; background: #fff5f7; }
+  .insight-card.blue { border-color: #4361ee; background: #f0f3ff; }
+  .insight-card.green { border-color: #06d6a0; background: #f0fdf8; }
+  .insight-card.orange { border-color: #f4a261; background: #fffaf3; }
+  .insight-title { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .insight-body { font-size: 12px; color: #666; line-height: 1.8; }
+
+  .period-tag {
+    display: inline-block; padding: 2px 10px; border-radius: 12px;
+    font-size: 11px; font-weight: 600; margin-right: 4px;
+  }
+  .p1 { background: #e8f4fd; color: #1890ff; }
+  .p2 { background: #fff7e6; color: #d46b08; }
+  .p3 { background: #f9f0ff; color: #722ed1; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>AI 体验课客户问卷趋势分析</h1>
+  <p>数据来源：2026年3月9日 — 5月17日 · 客户报名问卷</p>
+  <div class="header-meta">
+    <div class="meta-item">
+      <div class="meta-num">3</div>
+      <div class="meta-label">统计时段</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-num">5</div>
+      <div class="meta-label">分析维度</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-num">11</div>
+      <div class="meta-label">行业类别</div>
+    </div>
+  </div>
+</div>
+
+<div class="notice">
+  ⚠️ <strong>注意：</strong>「为什么跟凯莉学习」3月上半无数据（该题从3月16日起才收集）；「每年投资意愿」3月上半无此题，3月下半小样本参考，4-5月为完整数据。
+</div>
+
+<!-- ======== Section 1: AI工具 ======== -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-icon" style="background:#e8f4fd">🛠️</div>
+    <span class="section-title">维度一：使用过哪些 AI 工具</span>
+    <span class="section-sub">（多选，各时段填写率 ~91%）</span>
+  </div>
+  <div class="section-body">
+    <div class="chart-row">
+      <div class="chart-wrap">
+        <div class="chart-label">各时段 Top 工具使用率（%）</div>
+        <canvas id="toolChart"></canvas>
+      </div>
+      <div>
+        <div class="chart-label">趋势变化对比</div>
+        <table class="trend-table">
+          <thead>
+            <tr><th>工具</th><th>3月上半</th><th>3月下半</th><th>4-5月</th><th>趋势</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>豆包</td>
+              <td>3.1%</td><td>50.8%</td><td>49.3%</td>
+              <td><span class="tag tag-up">↑ 大幅增长</span></td>
+            </tr>
+            <tr>
+              <td>DeepSeek</td>
+              <td>1.1%</td><td>26.4%</td><td>28.3%</td>
+              <td><span class="tag tag-up">↑ 持续增长</span></td>
+            </tr>
+            <tr>
+              <td>GPT/OpenAI</td>
+              <td>2.0%</td><td>13.5%</td><td>21.1%</td>
+              <td><span class="tag tag-up">↑ 稳步增长</span></td>
+            </tr>
+            <tr>
+              <td>ChatGPT</td>
+              <td>1.4%</td><td>8.9%</td><td>12.0%</td>
+              <td><span class="tag tag-up">↑ 稳步增长</span></td>
+            </tr>
+            <tr>
+              <td>通义千问</td>
+              <td>0.3%</td><td>10.5%</td><td>9.3%</td>
+              <td><span class="tag tag-down">↓ 小幅回落</span></td>
+            </tr>
+            <tr>
+              <td>Gemini</td>
+              <td>0.6%</td><td>5.2%</td><td>11.7%</td>
+              <td><span class="tag tag-up">↑ 明显增长</span></td>
+            </tr>
+            <tr>
+              <td>Kimi</td>
+              <td>1.1%</td><td>5.9%</td><td>8.0%</td>
+              <td><span class="tag tag-up">↑ 增长</span></td>
+            </tr>
+            <tr>
+              <td>Sora/视频AI</td>
+              <td>0.3%</td><td>4.6%</td><td>6.7%</td>
+              <td><span class="tag tag-up">↑ 增长</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:14px;font-size:12px;color:#888;line-height:1.8;">
+          💡 <strong>关键发现：</strong>3月上半整体AI工具使用率极低（普遍&lt;3%），说明早期报名者多为AI新手。3月中旬后豆包和DeepSeek爆发式增长，反映国产AI的快速普及。Gemini在4-5月增长明显，高级用户比例提升。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== Section 2: 遇到的问题 ======== -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-icon" style="background:#fff0f0">❓</div>
+    <span class="section-title">维度二：使用 AI 遇到的问题</span>
+    <span class="section-sub">（基于有效回答归类，剔除无意义填写）</span>
+  </div>
+  <div class="section-body">
+    <div class="chart-row">
+      <div class="chart-wrap">
+        <div class="chart-label">各时段问题分布（有效回答占比）</div>
+        <canvas id="problemChart"></canvas>
+      </div>
+      <div>
+        <div class="chart-label">各问题类型趋势对比</div>
+        <table class="trend-table">
+          <thead>
+            <tr><th>问题类型</th><th>3月上半</th><th>3月下半</th><th>4-5月</th><th>趋势</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>难以落地/与工作结合</td>
+              <td>9.6%</td><td>6.8%</td><td>12.4%</td>
+              <td><span class="tag tag-up">↑ 4-5月回升</span></td>
+            </tr>
+            <tr>
+              <td>不会用/零基础</td>
+              <td>7.6%</td><td>6.2%</td><td>7.0%</td>
+              <td><span class="tag" style="background:#f5f5f5;color:#666">→ 平稳</span></td>
+            </tr>
+            <tr>
+              <td>想做自媒体/内容创作</td>
+              <td>6.8%</td><td>7.9%</td><td>5.6%</td>
+              <td><span class="tag tag-down">↓ 小幅下降</span></td>
+            </tr>
+            <tr>
+              <td>效率低/未发挥价值</td>
+              <td>2.0%</td><td>2.1%</td><td>0.2%</td>
+              <td><span class="tag tag-down">↓ 大幅下降</span></td>
+            </tr>
+            <tr>
+              <td>想做变现/商业化</td>
+              <td>0.6%</td><td>0.9%</td><td>1.7%</td>
+              <td><span class="tag tag-up">↑ 持续增长</span></td>
+            </tr>
+            <tr>
+              <td>AI幻觉/准确性</td>
+              <td>1.1%</td><td>1.2%</td><td>1.7%</td>
+              <td><span class="tag tag-up">↑ 微增</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:14px;font-size:12px;color:#888;line-height:1.8;">
+          💡 <strong>关键发现：</strong>「落地业务」在4-5月从6.8%回升至12.4%，说明后期学员AI认知更成熟，从"不会用"升级到"用了但不知道怎么发挥"。「变现商业化」需求持续增长，是优质潜客信号。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== Section 3: 为什么跟凯莉学 ======== -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-icon" style="background:#f9f0ff">💬</div>
+    <span class="section-title">维度三：为什么跟凯莉学习</span>
+    <span class="section-sub">（3月上半无数据；3月下半/4-5月均有填写）</span>
+  </div>
+  <div class="section-body">
+    <div class="chart-row">
+      <div class="chart-wrap">
+        <div class="chart-label">填写人群中各动机占比（排除无效回答）</div>
+        <canvas id="whyChart"></canvas>
+      </div>
+      <div>
+        <div class="chart-label">动机类型趋势对比（基于有效填写）</div>
+        <table class="trend-table">
+          <thead>
+            <tr><th>动机类型</th><th>3月下半</th><th>4-5月</th><th>变化</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>刷到/偶然发现</td>
+              <td>4.2%</td><td>15.9%</td>
+              <td><span class="tag tag-up">↑↑ +11.7pp</span></td>
+            </tr>
+            <tr>
+              <td>信任/长期粉丝</td>
+              <td>4.9%</td><td>11.6%</td>
+              <td><span class="tag tag-up">↑↑ +6.7pp</span></td>
+            </tr>
+            <tr>
+              <td>内容实用/专业</td>
+              <td>3.5%</td><td>6.9%</td>
+              <td><span class="tag tag-up">↑ +3.4pp</span></td>
+            </tr>
+            <tr>
+              <td>想学AI/提升效率</td>
+              <td>10.6%</td><td>2.9%</td>
+              <td><span class="tag tag-down">↓ -7.7pp</span></td>
+            </tr>
+            <tr>
+              <td>一人公司/创业变现</td>
+              <td>9.0%</td><td>4.7%</td>
+              <td><span class="tag tag-down">↓ -4.3pp</span></td>
+            </tr>
+            <tr>
+              <td>海外视角/硅谷资源</td>
+              <td>2.9%</td><td>2.5%</td>
+              <td><span class="tag" style="background:#f5f5f5;color:#666">→ 平稳</span></td>
+            </tr>
+            <tr>
+              <td>价格因素</td>
+              <td>-</td><td>2.2%</td>
+              <td><span class="tag tag-new">新出现</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:14px;font-size:12px;color:#888;line-height:1.8;">
+          💡 <strong>关键发现：</strong>4-5月「刷到/偶然发现」大幅增长，说明内容种草效果在提升，更多新流量通过短视频/直播触达。「信任/长期粉丝」比例提升，老粉粘性增强。早期强调「学AI」的功能性动机在下降，取而代之的是基于信任的品牌选择。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== Section 4: 投资意愿 ======== -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-icon" style="background:#f6ffed">💰</div>
+    <span class="section-title">维度四：每年愿意在 AI 学习上投资多少</span>
+    <span class="section-sub">（3月上半无此题；3月下半小样本参考；4-5月为完整数据）</span>
+  </div>
+  <div class="section-body">
+    <div class="chart-row">
+      <div class="chart-wrap">
+        <div class="chart-label">4-5月投资意愿分布（最大完整样本）</div>
+        <canvas id="investChart"></canvas>
+      </div>
+      <div>
+        <div class="chart-label">各金额段对比（仅含明确填写数字的样本）</div>
+        <table class="trend-table">
+          <thead>
+            <tr><th>投资档位</th><th>3月下半<br><small style="font-weight:400;color:#aaa">(参考)</small></th><th>4-5月<br><small style="font-weight:400;color:#aaa">(完整数据)</small></th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>不投资 / 0元</td>
+              <td>5.8%</td><td>7.2%</td>
+            </tr>
+            <tr>
+              <td>1 - 999元</td>
+              <td>11.6%</td><td>11.9%</td>
+            </tr>
+            <tr style="background:#fffbe6">
+              <td><strong>1,000 - 2,999元</strong></td>
+              <td><strong>20.9%</strong></td><td class="high-invest"><strong>20.2%</strong></td>
+            </tr>
+            <tr>
+              <td>3,000 - 4,999元</td>
+              <td>3.5%</td><td>4.3%</td>
+            </tr>
+            <tr style="background:#fffbe6">
+              <td><strong>5,000 - 9,999元</strong></td>
+              <td><strong>2.3%</strong></td><td class="high-invest"><strong>9.1%</strong></td>
+            </tr>
+            <tr style="background:#fff5f7">
+              <td><strong>1万 - 3万元</strong></td>
+              <td><strong>8.1%</strong></td><td class="high-invest"><strong>10.7%</strong></td>
+            </tr>
+            <tr>
+              <td>3万元以上</td>
+              <td>1.2%</td><td>1.3%</td>
+            </tr>
+            <tr>
+              <td>不确定/看情况</td>
+              <td>46.5%</td><td>35.4%</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:14px;font-size:12px;color:#888;line-height:1.8;">
+          💡 <strong>关键发现：</strong>4-5月完整样本中，愿意投资 <strong>≥5,000元</strong> 的占比约 <strong>21%</strong>，愿意投资 <strong>≥1万元</strong> 的约 <strong>12%</strong>。最大票仓是「1000-3000元」段（约20%），与AI实战营定价（¥12,800）有一定落差，但高预算段已有一定体量。「不确定/看情况」从3月下半的46.5%下降到35.4%，说明后期学员决策更清晰。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== Section 5: 行业分布 ======== -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-icon" style="background:#fff0f7">🏢</div>
+    <span class="section-title">维度五：学员行业分布</span>
+    <span class="section-sub">（全量100%填写，基于行业/业务字段归类）</span>
+  </div>
+  <div class="section-body">
+    <div class="chart-row">
+      <div class="chart-wrap">
+        <div class="chart-label">各时段行业占比（%）</div>
+        <canvas id="industryChart"></canvas>
+      </div>
+      <div>
+        <div class="chart-label">各行业趋势对比</div>
+        <table class="trend-table">
+          <thead>
+            <tr><th>行业</th><th>3月上半</th><th>3月下半</th><th>4-5月</th><th>趋势</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>教育培训</td>
+              <td>10.7%</td><td>17.9%</td><td>18.1%</td>
+              <td><span class="tag tag-up">↑ 持续增长</span></td>
+            </tr>
+            <tr>
+              <td>互联网/软件/AI</td>
+              <td>7.9%</td><td>8.0%</td><td>10.7%</td>
+              <td><span class="tag tag-up">↑ 4-5月回升</span></td>
+            </tr>
+            <tr>
+              <td>电商/零售/跨境</td>
+              <td>6.8%</td><td>8.1%</td><td>10.2%</td>
+              <td><span class="tag tag-up">↑ 持续增长</span></td>
+            </tr>
+            <tr>
+              <td>设计/创意/媒体</td>
+              <td>6.2%</td><td>8.1%</td><td>7.2%</td>
+              <td><span class="tag" style="background:#f5f5f5;color:#666">→ 平稳</span></td>
+            </tr>
+            <tr>
+              <td>咨询/顾问/教练</td>
+              <td>7.6%</td><td>6.1%</td><td>7.0%</td>
+              <td><span class="tag" style="background:#f5f5f5;color:#666">→ 平稳</span></td>
+            </tr>
+            <tr>
+              <td>金融/投资</td>
+              <td>8.5%</td><td>5.6%</td><td>5.4%</td>
+              <td><span class="tag tag-down">↓ 持续下降</span></td>
+            </tr>
+            <tr>
+              <td>大健康/医疗</td>
+              <td>2.3%</td><td>5.9%</td><td>4.4%</td>
+              <td><span class="tag tag-up">↑ 3月下半峰值</span></td>
+            </tr>
+            <tr>
+              <td>企业服务/管理</td>
+              <td>11.5%</td><td>3.9%</td><td>3.7%</td>
+              <td><span class="tag tag-down">↓ 大幅下降</span></td>
+            </tr>
+            <tr>
+              <td>自由职业/创业</td>
+              <td>5.9%</td><td>2.2%</td><td>2.6%</td>
+              <td><span class="tag tag-down">↓ 3月上半较高</span></td>
+            </tr>
+            <tr>
+              <td>其他</td>
+              <td>31.5%</td><td>33.6%</td><td>30.6%</td>
+              <td><span class="tag" style="background:#f5f5f5;color:#666">→ 平稳</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:14px;font-size:12px;color:#888;line-height:1.8;">
+          💡 <strong>关键发现：</strong>教育培训始终是最大来源（从10.7%→18.1%持续增长），是AI体验课最精准的人群之一。互联网从业者和电商/跨境用户在4-5月明显增长，这类用户对AI工具接受度高、付费意愿强。「企业服务/管理」从3月上半的11.5%骤降至3.9%，说明早期有大量企业上班族报名，后续更多是中小企业主和创业者。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== 关键洞察 ======== -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-icon" style="background:#fff7e6">🔍</div>
+    <span class="section-title">综合洞察与建议</span>
+  </div>
+  <div class="section-body">
+    <div class="insight-grid">
+      <div class="insight-card red">
+        <div class="insight-title">🧲 流量质量在升级</div>
+        <div class="insight-body">
+          3月上半报名者多为AI零基础，呈现「小白型」画像。4-5月学员豆包/DeepSeek/Gemini使用率大幅提升，说明有AI使用经验的中级用户正在加速涌入，整体人群质量在提升。
+        </div>
+      </div>
+      <div class="insight-card blue">
+        <div class="insight-title">📈 痛点从"不会用"升级为"用了不落地"</div>
+        <div class="insight-body">
+          「难以落地业务」在4-5月占比最高。说明学员从「连工具都不会」进化到「用了但不知道怎么整合到工作流里」，这是更高阶的付费需求，适合强调实战案例和业务落地的转化话术。
+        </div>
+      </div>
+      <div class="insight-card green">
+        <div class="insight-title">❤️ 品牌信任驱动在加强</div>
+        <div class="insight-body">
+          「刷到/偶然发现」和「信任/长期粉丝」在4-5月均大幅增长，说明内容种草和品牌积累效果显著。功能性选择（"想学AI"）在下降，情感+信任驱动的转化比例增加，这是健康的IP流量信号。
+        </div>
+      </div>
+      <div class="insight-card orange">
+        <div class="insight-title">💎 高预算用户值得重点运营</div>
+        <div class="insight-body">
+          4-5月完整样本中，愿意投资≥5,000元的约21%，≥1万元的约12%。这批人与AI实战营（¥12,800）和勇士合伙人（¥39,800）的目标客群高度吻合。建议在成交跟进时优先识别这类明确高投资意愿的学员。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="height:40px"></div>
+
+<script>
+// ================== Chart 1: AI Tools ==================
+const toolCtx = document.getElementById('toolChart').getContext('2d');
+new Chart(toolCtx, {
+  type: 'bar',
+  data: {
+    labels: ['豆包', 'DeepSeek', 'GPT/OpenAI', 'ChatGPT', '通义千问', 'Gemini', 'Kimi', 'Sora/视频AI'],
+    datasets: [
+      {
+        label: '3月上半',
+        data: [3.1, 1.1, 2.0, 1.4, 0.3, 0.6, 1.1, 0.3],
+        backgroundColor: 'rgba(99, 132, 255, 0.7)',
+        borderRadius: 4,
+      },
+      {
+        label: '3月下半',
+        data: [50.8, 26.4, 13.5, 8.9, 10.5, 5.2, 5.9, 4.6],
+        backgroundColor: 'rgba(255, 159, 64, 0.8)',
+        borderRadius: 4,
+      },
+      {
+        label: '4-5月',
+        data: [49.3, 28.3, 21.1, 12.0, 9.3, 11.7, 8.0, 6.7],
+        backgroundColor: 'rgba(233, 69, 96, 0.8)',
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+    scales: {
+      y: { beginAtZero: true, title: { display: true, text: '使用率 (%)', font: { size: 11 } }, max: 60 },
+      x: { ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+// ================== Chart 2: Problems ==================
+const probCtx = document.getElementById('problemChart').getContext('2d');
+new Chart(probCtx, {
+  type: 'bar',
+  data: {
+    labels: ['落地业务', '不会用/零基础', '自媒体/内容', '效率低/未发挥', '变现/商业化', 'AI幻觉问题'],
+    datasets: [
+      {
+        label: '3月上半',
+        data: [9.6, 7.6, 6.8, 2.0, 0.6, 1.1],
+        backgroundColor: 'rgba(99, 132, 255, 0.7)',
+        borderRadius: 4,
+      },
+      {
+        label: '3月下半',
+        data: [6.8, 6.2, 7.9, 2.1, 0.9, 1.2],
+        backgroundColor: 'rgba(255, 159, 64, 0.8)',
+        borderRadius: 4,
+      },
+      {
+        label: '4-5月',
+        data: [12.4, 7.0, 5.6, 0.2, 1.7, 1.7],
+        backgroundColor: 'rgba(233, 69, 96, 0.8)',
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+    scales: {
+      y: { beginAtZero: true, title: { display: true, text: '占当期总人数 (%)', font: { size: 11 } }, max: 15 },
+      x: { ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+// ================== Chart 3: Why Kelly ==================
+const whyCtx = document.getElementById('whyChart').getContext('2d');
+new Chart(whyCtx, {
+  type: 'radar',
+  data: {
+    labels: ['刷到/偶然', '信任/长期粉丝', '内容实用专业', '想学AI效率', '一人公司创业', '海外视角', '价格因素'],
+    datasets: [
+      {
+        label: '3月下半',
+        data: [4.2, 4.9, 3.5, 10.6, 9.0, 2.9, 0],
+        borderColor: 'rgba(255, 159, 64, 0.9)',
+        backgroundColor: 'rgba(255, 159, 64, 0.2)',
+        pointBackgroundColor: 'rgba(255, 159, 64, 0.9)',
+        borderWidth: 2,
+      },
+      {
+        label: '4-5月',
+        data: [15.9, 11.6, 6.9, 2.9, 4.7, 2.5, 2.2],
+        borderColor: 'rgba(233, 69, 96, 0.9)',
+        backgroundColor: 'rgba(233, 69, 96, 0.2)',
+        pointBackgroundColor: 'rgba(233, 69, 96, 0.9)',
+        borderWidth: 2,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+    scales: {
+      r: {
+        beginAtZero: true, max: 20,
+        ticks: { font: { size: 9 }, stepSize: 5 },
+        pointLabels: { font: { size: 10 } }
+      }
+    }
+  }
+});
+
+// ================== Chart 5: Industry ==================
+const industryCtx = document.getElementById('industryChart').getContext('2d');
+new Chart(industryCtx, {
+  type: 'bar',
+  data: {
+    labels: ['教育培训', '互联网/软件/AI', '电商/零售/跨境', '设计/创意/媒体', '咨询/顾问/教练', '金融/投资', '大健康/医疗', '企业服务/管理', '自由职业/创业', '其他'],
+    datasets: [
+      {
+        label: '3月上半',
+        data: [10.7, 7.9, 6.8, 6.2, 7.6, 8.5, 2.3, 11.5, 5.9, 31.5],
+        backgroundColor: 'rgba(99, 132, 255, 0.7)',
+        borderRadius: 4,
+      },
+      {
+        label: '3月下半',
+        data: [17.9, 8.0, 8.1, 8.1, 6.1, 5.6, 5.9, 3.9, 2.2, 33.6],
+        backgroundColor: 'rgba(255, 159, 64, 0.8)',
+        borderRadius: 4,
+      },
+      {
+        label: '4-5月',
+        data: [18.1, 10.7, 10.2, 7.2, 7.0, 5.4, 4.4, 3.7, 2.6, 30.6],
+        backgroundColor: 'rgba(233, 69, 96, 0.8)',
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+    scales: {
+      x: { beginAtZero: true, title: { display: true, text: '占比 (%)', font: { size: 11 } } },
+      y: { ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+// ================== Chart 4: Investment ==================
+const investCtx = document.getElementById('investChart').getContext('2d');
+new Chart(investCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['不投资/0元', '1-999元', '1,000-2,999元', '3,000-4,999元', '5,000-9,999元', '1万-3万元', '3万元以上', '不确定/看情况'],
+    datasets: [{
+      data: [7.2, 11.9, 20.2, 4.3, 9.1, 10.7, 1.3, 35.4],
+      backgroundColor: [
+        '#bdc3c7', '#95a5a6',
+        '#3498db', '#2ecc71',
+        '#f39c12', '#e74c3c',
+        '#9b59b6', '#ecf0f1'
+      ],
+      borderWidth: 2,
+      borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'right', labels: { font: { size: 10 }, boxWidth: 12, padding: 8 } },
+      tooltip: {
+        callbacks: {
+          label: function(ctx) { return `${ctx.label}: ${ctx.parsed}%`; }
+        }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
